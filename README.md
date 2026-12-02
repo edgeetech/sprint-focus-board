@@ -234,9 +234,10 @@ The **burndown contribution** of a person on a day is the sum of the drops in **
 
 - **Who**: the author of the change. A drop counts in full for the person who made it, whoever the assignee is.
 - **When**: the local day of the change, in the configured time zone. A drop that comes from logging work (the change carries a `WorklogId`) counts on the worklog's **started** day instead.
-- **Increases** are listed as "estimate raised" and are not subtracted.
+- **Increases** are listed in grey as `+Xh` and are not subtracted, so a sprint's total contribution can exceed what its burndown shows: new estimates added during the sprint raise the remaining work without lowering anyone's contribution.
 - **Scope**: tickets in the active sprint updated since the day before the range, without `burndown.excludeTypes` (Story and Epic by default; their estimates usually roll up from sub-tasks).
 - **Done with time left**: a move to a done status that leaves Remaining Estimate is listed for reference and does not count.
+- **Sprint total**: counts from the sprint's start time, not the start of its first day. Changes made earlier that day belong to the previous sprint and stay out.
 
 The button shows today's total against `dailyTargetHours`: red below `thresholds.low`, amber below `thresholds.mid`, green above. The popover adds the sprint-to-date chart (working days from the sprint start to today, against target × working days) and the list of changes.
 

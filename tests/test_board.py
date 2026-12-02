@@ -152,7 +152,7 @@ class BurnJobTest(unittest.TestCase):
         configured()
         gate = threading.Event()
 
-        def slow_events(start, day, sprint):
+        def slow_events(start, day, sprint, started=None):
             gate.wait(5)
             return {"events": [], "remaining": [], "doneLeft": []}
         with mock.patch.object(board, "active_sprint", return_value={"id": 1, "startDate": "2026-11-09T09:00:00.000Z"}), \
@@ -309,13 +309,13 @@ def change(at, author, *items):
 
 
 class BurndownTest(unittest.TestCase):
-    def run_burn(self, histories, comments=(), worklogs=None, **burndown):
+    def run_burn(self, histories, comments=(), worklogs=None, since=None, **burndown):
         configured(burndown=dict({"timezone": "UTC"}, **burndown))
         issue = {"key": "T-1", "fields": {"summary": "s", "updated": "u", "assignee": {"accountId": "dev"},
                                           "timeestimate": 0, "issuetype": {"name": "Sub-task"}}}
         detail = (histories, board.estimate(list(comments)) if board.BURN["stages"] else None, worklogs or {})
         with mock.patch.object(board, "search", return_value=[issue]), mock.patch.object(board, "issue_detail", return_value=detail):
-            return board.burn_events("2026-11-10", "2026-11-11", {"id": 1})
+            return board.burn_events("2026-11-10", "2026-11-11", {"id": 1}, since)
 
     def test_remaining_estimate_drops_and_worklog_day(self):
         out = self.run_burn([
@@ -328,6 +328,14 @@ class BurndownTest(unittest.TestCase):
         rows = [(r["day"], r["before"], r["after"], r["worklog"]) for r in out["remaining"]]
         self.assertEqual(rows, [("2026-11-10", 4.0, 2.0, False), ("2026-11-11", 2.0, 3.0, False), ("2026-11-11", 3.0, 1.0, True)])
         self.assertEqual(out["events"], [])
+
+    def test_sprint_total_starts_at_the_sprint_start_time(self):
+        since = board.parse_ts("2026-11-10T12:00:00.000+0000")
+        out = self.run_burn([
+            change("2026-11-10T09:00:00.000+0000", "dev", {"field": "timeestimate", "from": "14400", "to": "7200"}),
+            change("2026-11-10T13:00:00.000+0000", "dev", {"field": "timeestimate", "from": "7200", "to": "3600"}),
+        ], since=since)
+        self.assertEqual([(r["at"], r["before"], r["after"]) for r in out["remaining"]], [("13:00", 2.0, 1.0)])
 
     def test_estimate_comment_module(self):
         comment = {"created": "2026-11-01T00:00:00.000+0000",

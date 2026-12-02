@@ -1041,7 +1041,7 @@ def secs(v):
         return 0
 
 
-def burn_events(day_from, day_to, sprint):
+def burn_events(day_from, day_to, sprint, started=None):
     since = (datetime.date.fromisoformat(day_from) - datetime.timedelta(days=1)).isoformat()
     issues = search(f'sprint = {sprint["id"]} AND updated >= "{since}"', "summary,assignee,updated,timeestimate,issuetype")
     issues = [i for i in issues if norm_type(i["fields"]["issuetype"]["name"]) not in BURN["excludeTypes"]]
@@ -1062,7 +1062,9 @@ def burn_events(day_from, day_to, sprint):
             when = parse_ts(h["created"])
             author = (h.get("author") or {}).get("accountId")
             row = {"key": issue["key"], "summary": f.get("summary") or "", "day": d, "at": at, "author": author}
-            inside = day_from <= d <= day_to
+            # The sprint total starts at the sprint's start time: earlier changes on that day belong to the previous sprint.
+            early = started is not None and when < started
+            inside = day_from <= d <= day_to and not early
             # A worklog lowers the remaining estimate when it is entered; book that drop on the day the work was done.
             wl = next((worklogs.get(it.get("to")) for it in h["items"] if it["field"] == "WorklogId"), None)
             for it in h["items"]:
@@ -1072,7 +1074,7 @@ def burn_events(day_from, day_to, sprint):
                     old, new = secs(it.get("from")), secs(it.get("to"))
                     timeline.append((when, new))
                     wd, wat = local_day(wl) if wl else (d, at)
-                    if day_from <= wd <= day_to and old != new:
+                    if day_from <= wd <= day_to and old != new and not early:
                         remaining.append(dict(row, day=wd, at=wat, before=old / 3600, after=new / 3600, worklog=bool(wl)))
                 elif it["field"] == "status":
                     if inside and norm(clean_status(it.get("toString"))) in BURN["done"]:
@@ -1103,7 +1105,8 @@ def burn_json(day, whole_sprint=False, force=False):
     def compute():
         sprint = active_sprint()
         start = local_day(sprint["startDate"])[0] if whole_sprint else day
-        return dict(burn_events(start, day, sprint), day=day, start=start, target=BURN["target"])
+        since = parse_ts(sprint["startDate"]) if whole_sprint else None
+        return dict(burn_events(start, day, sprint, since), day=day, start=start, target=BURN["target"])
     return background(("burndown|sprint|" if whole_sprint else "burndown|") + day, compute, force)
 
 
