@@ -236,6 +236,11 @@ svg{flex:none;display:block}
 .bki .sm{grid-column:1/-1;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cb{min-width:0}
 .r1{display:flex;align-items:center;gap:7px;min-width:0}
+.klink{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-left:-3px;padding:0;border:0;border-radius:6px;background:none;color:var(--ink-3);cursor:pointer;opacity:0;transition:opacity .15s ease,background .15s ease,color .15s ease}
+.klink svg{width:14px;height:14px}
+.card:hover .klink,.klink:focus-visible,.klink.ok{opacity:1}
+.klink:hover{background:var(--hair);color:var(--cobalt)}
+.klink.ok{color:#15803D}
 .key{font-size:13.5px;font-weight:700;letter-spacing:.04em;color:var(--cobalt);text-decoration:none;white-space:nowrap}
 .key:hover{text-decoration:underline;text-underline-offset:2px}
 .ty-l{font-size:11.5px;color:var(--ink-3);white-space:nowrap}
@@ -439,7 +444,7 @@ var T={
   tr:{search:'Ara: key, başlık, kişi',hidden:'Gizli',refresh:'Yenile',retry:'Tekrar dene',
     ago:function(m){return m<1?'şimdi':m+' dk önce'},
     left:function(d){return d>0?'gün kaldı':d===0?'son gün':'sprint bitti'},
-    copy:'Prompt',copyFull:'Prompt kopyala',copied:function(k){return k+' promptu kopyalandı'},copyFail:'Tarayıcı panoya yazmaya izin vermedi.',
+    copy:'Prompt',copyFull:'Prompt kopyala',copyLink:'Linki kopyala',linkCopied:function(k){return k+' linki kopyalandı'},copied:function(k){return k+' promptu kopyalandı'},copyFail:'Tarayıcı panoya yazmaya izin vermedi.',
     hide:'Gizle',unhide:'Geri getir',hiddenToast:function(k){return k+' gizlendi'},undo:'Geri al',
     heldN:function(n){return n+' gizli'},showHeld:'Gizlileri göster',hideHeld:'Gizlileri sakla',
     empty:'Bu kolonda iş yok.',fold:'Kolonu daralt',unfold:'Kolonu aç',you:'sen',findPerson:'Kişi ara',
@@ -457,7 +462,7 @@ var T={
   en:{search:'Search key, title, person',hidden:'Hidden',refresh:'Refresh',retry:'Try again',
     ago:function(m){return m<1?'just now':m+' min ago'},
     left:function(d){return d>1?'days left':d===1?'day left':d===0?'last day':'sprint ended'},
-    copy:'Prompt',copyFull:'Copy prompt',copied:function(k){return 'Prompt for '+k+' copied'},copyFail:'The browser blocked clipboard access.',
+    copy:'Prompt',copyFull:'Copy prompt',copyLink:'Copy link',linkCopied:function(k){return 'Link to '+k+' copied'},copied:function(k){return 'Prompt for '+k+' copied'},copyFail:'The browser blocked clipboard access.',
     hide:'Hide',unhide:'Restore',hiddenToast:function(k){return k+' hidden'},undo:'Undo',
     heldN:function(n){return n+' hidden'},showHeld:'Show hidden',hideHeld:'Put hidden away',
     empty:'Nothing in this column.',fold:'Collapse column',unfold:'Expand column',you:'you',findPerson:'Find a person',
@@ -491,6 +496,7 @@ function svg(p,w){return '<svg width="'+(w||15)+'" height="'+(w||15)+'" viewBox=
 var ICON={
   copy:svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',14),
   check:svg('<path d="m5 12 5 5 9-10"/>',14),
+  link:svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',14),
   eyeOff:svg('<path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2.5 12S6 19 12 19a9.6 9.6 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
   eye:svg('<path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/>'),
   refresh:svg('<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>',14),
@@ -677,7 +683,8 @@ function card(r,col){
   return '<article class="card'+(held?' held':'')+'" style="--pc:'+prioColor(r)+'" data-key="'+h(r.key)+'" data-col="'+h(col)+'">'+
     '<div class="cb"><div class="r1">'+
     (r.typeIcon?'<img class="tyi" src="'+h(r.typeIcon)+'" alt="'+h(r.type)+'" title="'+h(r.type)+'" width="16" height="16">':'<span class="tyi" title="'+h(r.type)+'">'+typeGlyph(r.type)+'</span>')+
-    '<a class="key" href="'+h(data.base)+'/browse/'+h(r.key)+'" target="_blank" rel="noopener">'+h(r.key)+'</a></div>'+
+    '<a class="key" href="'+h(data.base)+'/browse/'+h(r.key)+'" target="_blank" rel="noopener">'+h(r.key)+'</a>'+
+    '<button type="button" class="klink" data-act="link" title="'+h(t.copyLink)+'" aria-label="'+h(t.copyLink+' '+r.key)+'">'+ICON.link+'</button></div>'+
     '<h3>'+h(r.summary)+'</h3>'+
     (r.parent?'<div class="par" title="'+h(r.parent.key+' '+r.parent.summary)+'">'+ICON.story+'<span>'+h(r.parent.key)+' '+h(r.parent.summary)+'</span></div>':'')+
     '<div class="cf">'+(PRIO[n]?'<span class="pv p'+n+'" title="'+h(r.prioName||'')+'"><span class="pi">'+PRIO[n].icon+'</span><span class="pl">'+h(PRIO[n].label)+'</span></span>':'')+
@@ -925,6 +932,9 @@ document.addEventListener('click',function(e){
   if(act==='copy'){copyText(prompt(r,el.dataset.col)).then(function(){
       b.classList.add('ok');b.innerHTML=ICON.check+'<span>'+h(T[lang].copy)+'</span>';toast(T[lang].copied(key));
       setTimeout(function(){b.classList.remove('ok');b.innerHTML=ICON.copy+'<span>'+h(T[lang].copy)+'</span>'},1600)},function(){toast(T[lang].copyFail)});return}
+  if(act==='link'){copyText(data.base+'/browse/'+key).then(function(){
+      b.classList.add('ok');b.innerHTML=ICON.check;toast(T[lang].linkCopied(key));
+      setTimeout(function(){b.classList.remove('ok');b.innerHTML=ICON.link},1600)},function(){toast(T[lang].copyFail)});return}
   if(act==='hide'){setHidden(r,true,el);toast(T[lang].hiddenToast(key),T[lang].undo,function(){setHidden(r,false)});return}
   if(act==='unhide')setHidden(r,false);
 });
